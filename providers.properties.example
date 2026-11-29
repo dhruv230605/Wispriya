@@ -1,0 +1,10 @@
+# This file uses Java Properties syntax. Copy it to providers.properties or set
+# matching environment variables prefixed WISPRIYA_. Keep credentials local.
+SARVAM_API_KEY=
+SARVAM_LANGUAGE=auto
+# Optional Sarvam-compatible gateway URL. Leave blank for api.sarvam.ai.
+SARVAM_WS_URL=
+LLM_URL=
+LLM_KEY=
+LLM_MODEL=gpt-4o-mini
+STATUS_SOURCES=[]

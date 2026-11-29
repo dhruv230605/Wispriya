@@ -1,0 +1,50 @@
+import groovy.json.JsonOutput
+
+plugins {
+    id 'com.android.application'
+}
+
+def configuration = new Properties()
+def configurationFile = rootProject.file('providers.properties')
+if (configurationFile.exists()) {
+    configurationFile.withInputStream { configuration.load(it) }
+}
+def providerValue = { String name, String fallback = '' ->
+    JsonOutput.toJson(System.getenv("WISPRIYA_" + name) ?: configuration.getProperty(name, fallback))
+}
+
+android {
+    namespace 'com.wispriya.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.wispriya.app'
+        minSdk 28
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+
+        buildConfigField 'String', 'SARVAM_API_KEY', providerValue('SARVAM_API_KEY')
+        buildConfigField 'String', 'SARVAM_WS_URL', providerValue('SARVAM_WS_URL')
+        buildConfigField 'String', 'SARVAM_LANGUAGE', providerValue('SARVAM_LANGUAGE', 'auto')
+        buildConfigField 'String', 'LLM_URL', providerValue('LLM_URL')
+        buildConfigField 'String', 'LLM_KEY', providerValue('LLM_KEY')
+        buildConfigField 'String', 'LLM_MODEL', providerValue('LLM_MODEL', 'gpt-4o-mini')
+        buildConfigField 'String', 'STATUS_SOURCES', providerValue('STATUS_SOURCES', '[]')
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.squareup.okhttp3:okhttp:3.14.9'
+    implementation 'androidx.core:core:1.17.0'
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+}
