@@ -32,7 +32,16 @@ const DEMOS: Record<DemoKind, { profile: Partial<Profile>; steps: { text: string
 
 export function useWispriya() {
   const [settings, setSettings] = useState<Settings>(() => loadObject('settings', defaultSettings))
-  const [profile, setProfileState] = useState<Profile>(() => loadObject('profile', emptyProfile()))
+  const [profile, setProfileState] = useState<Profile>(() => {
+    // the Android app opens with ?fresh=1 on a cold start: start with an empty "listening for" list
+    const u = new URL(window.location.href)
+    if (u.searchParams.get('fresh') === '1') {
+      u.searchParams.delete('fresh')
+      window.history.replaceState(null, '', u.pathname + u.search + u.hash)
+      return emptyProfile()
+    }
+    return loadObject('profile', emptyProfile())
+  })
   const [records, setRecords] = useState<AlertRecord[]>(() => loadList<AlertRecord>('history'))
   const [currentId, setCurrentId] = useState<string | null>(null)
   const [segments, setSegments] = useState<Segment[]>([])
