@@ -34,13 +34,18 @@ export function ProfileChips({ profile, onChange }: { profile: Profile; onChange
   const t = useT()
   const kindLabel = (k: string, fallback: string) => KINDS.has('kind_' + k) ? t(('kind_' + k) as Key) : fallback
   const chips: Chip[] = []
-  if (profile.name) chips.push({ key: 'name', label: t('chipName'), value: profile.name, sensitive: false, icon: 'user', remove: () => onChange({ ...profile, name: null }) })
-  profile.aliases.forEach(a => chips.push({ key: 'alias-' + a, label: t('chipAlso'), value: a, sensitive: false, icon: 'user', remove: () => onChange({ ...profile, aliases: profile.aliases.filter(x => x !== a) }) }))
+  // removing a chip also forgets the user's own words that mention it, so the live agent stops using it
+  const forget = (p: Profile, value: string) => {
+    const v = value.toLowerCase()
+    return { ...p, notes: (p.notes || []).filter(n => !n.toLowerCase().includes(v)) }
+  }
+  if (profile.name) chips.push({ key: 'name', label: t('chipName'), value: profile.name, sensitive: false, icon: 'user', remove: () => onChange({ ...forget(profile, profile.name!), name: null }) })
+  profile.aliases.forEach(a => chips.push({ key: 'alias-' + a, label: t('chipAlso'), value: a, sensitive: false, icon: 'user', remove: () => onChange({ ...forget(profile, a), aliases: profile.aliases.filter(x => x !== a) }) }))
   profile.identifiers.forEach((id, i) => chips.push({
     key: `id-${i}-${id.value}`, label: kindLabel(id.kind, id.label || id.kind), value: id.value, sensitive: id.sensitive, icon: ICON[id.kind] || 'ticket',
-    remove: () => onChange({ ...profile, identifiers: profile.identifiers.filter((_, j) => j !== i) }),
+    remove: () => onChange({ ...forget(profile, id.value), identifiers: profile.identifiers.filter((_, j) => j !== i) }),
   }))
-  if (profile.situation) chips.push({ key: 'sit', label: t('chipAt'), value: profile.situation, sensitive: false, icon: 'pin', remove: () => onChange({ ...profile, situation: '' }) })
+  if (profile.situation) chips.push({ key: 'sit', label: t('chipAt'), value: profile.situation, sensitive: false, icon: 'pin', remove: () => onChange({ ...profile, situation: '', context: '', notes: [] }) })
 
   return (
     <section className="section" aria-label={t('forTitle')}>

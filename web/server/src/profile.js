@@ -5,6 +5,10 @@ const SENSITIVE = new Set(['passport', 'pnr']);
 const SINGLE = new Set(['token', 'flight', 'train', 'passport', 'pnr']);
 const LABELS = { token: 'Token', flight: 'Flight', train: 'Train', pnr: 'PNR', passport: 'Passport', seat: 'Seat', gate: 'Gate', platform: 'Platform', counter: 'Counter', other: 'Other' };
 
+const MAX_NOTES = 8;
+const MAX_NOTE = 300;
+const MAX_CONTEXT = 800;
+
 const str = (v) => (v === null || v === undefined ? '' : String(v).trim());
 
 export function normalizeIdentifier(raw) {
@@ -42,6 +46,10 @@ export function normalizeProfile(raw) {
     situation: str(r.situation),
     language: str(r.language) || 'en',
     languageStyle: str(r.languageStyle),
+    // the user's own words (typed or dictated), newest last, so the live agent sees more than the chips
+    notes: (Array.isArray(r.notes) ? r.notes : []).map(str).filter(Boolean).map((x) => x.slice(0, MAX_NOTE)).slice(-MAX_NOTES),
+    // setup agent's fuller picture: destination, times, companions, what they asked to be told about
+    context: str(r.context).slice(0, MAX_CONTEXT),
     unclear,
   };
 }
@@ -63,6 +71,10 @@ export function mergeProfile(prev, next) {
   out.situation = n.situation || p.situation;
   out.language = n.language || p.language;
   out.languageStyle = n.languageStyle || p.languageStyle;
+  out.context = n.context || p.context;
+  out.notes = [...p.notes];
+  for (const t of n.notes) if (!out.notes.includes(t)) out.notes.push(t);
+  out.notes = out.notes.slice(-MAX_NOTES);
   // previous unclear items stay until their detail is present
   const resolved = (u) => out.identifiers.some((i) => u.field.toLowerCase().includes(i.kind));
   const merged = [...n.unclear.filter((u) => !resolved(u)), ...p.unclear.filter((u) => !resolved(u))];

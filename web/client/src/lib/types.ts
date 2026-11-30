@@ -9,6 +9,10 @@ export type Profile = {
   situation: string
   language: string
   languageStyle: string
+  /** the user's own words, newest last; read by the live agent */
+  notes?: string[]
+  /** setup agent's fuller picture of the user's situation */
+  context?: string
   unclear: Unclear[]
 }
 export type Alert = {
@@ -42,7 +46,7 @@ export type Settings = {
 }
 
 export const emptyProfile = (): Profile => ({
-  name: null, aliases: [], identifiers: [], situation: '', language: '', languageStyle: '', unclear: [],
+  name: null, aliases: [], identifiers: [], situation: '', language: '', languageStyle: '', notes: [], context: '', unclear: [],
 })
 
 export const defaultSettings: Settings = {

@@ -169,7 +169,8 @@ export class LiveSession {
     const matches = findMatches(this.profile, text);
     const t0 = Date.now();
     try {
-      const raw = await (this.deps.llmLive || llmLiveDecision)(this.cfg, this.profile, text, this.openForLlm());
+      const recent = [...this.segs.values()].filter((x) => x !== seg && x.final && x.text).slice(-3).map((x) => x.text);
+      const raw = await (this.deps.llmLive || llmLiveDecision)(this.cfg, this.profile, text, this.openForLlm(), recent);
       const d = normalizeDecision(raw, this.profile, text, matches);
       console.log(`[live] llm ${Date.now() - t0}ms relevant=${Boolean(d?.relevant)}`);
       if (d?.relevant) this.applyDecision(seg, d, 'llm');
