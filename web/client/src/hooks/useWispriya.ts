@@ -111,6 +111,7 @@ export function useWispriya() {
     }
   }, [])
 
+  const pendingAudio = useRef<ArrayBuffer[]>([]).current
   const connect = useCallback((): Promise<WebSocket> => {
     const cur = wsRef.current
     if (cur && cur.readyState === WebSocket.OPEN) return Promise.resolve(cur)
@@ -153,10 +154,15 @@ export function useWispriya() {
     setError(null)
     requestNotifyPermission()
     wantRef.current = true
+    connect().catch(() => {}) // open the socket while the mic starts
     try {
       micRef.current = await startMic(buf => {
         const ws = wsRef.current
-        if (ws && ws.readyState === WebSocket.OPEN) ws.send(buf)
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          // flush audio captured while the socket was still connecting (startup only, capped at 3 s)
+          for (const b of pendingAudio.splice(0)) ws.send(b)
+          ws.send(buf)
+        } else if (pendingAudio.length < 30) pendingAudio.push(buf)
       })
     } catch (e) {
       wantRef.current = false
@@ -165,7 +171,6 @@ export function useWispriya() {
     }
     setListening(true)
     try { window.WispriyaAndroid?.startListening?.() } catch { /* ignore */ }
-    connect().catch(() => {})
   }, [connect])
 
   const stopListening = useCallback(() => {
