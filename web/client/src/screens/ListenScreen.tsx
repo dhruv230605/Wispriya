@@ -10,6 +10,12 @@ import { useT } from '../lib/i18n'
 
 export function ListenScreen({ app }: { app: App }) {
   const t = useT()
+  // Telling Wispriya what to listen for also starts listening. Start it right away (still inside the
+  // tap/Enter gesture, which browsers need for the mic) while the context is understood in parallel.
+  const setupAndListen: typeof app.setup = body => {
+    if (!app.listening) void app.startListening()
+    return app.setup(body)
+  }
   return (
     <div className="flex flex-col gap-7">
       <div className="enter">
@@ -23,8 +29,8 @@ export function ListenScreen({ app }: { app: App }) {
           onToggle={() => (app.listening ? app.stopListening() : void app.startListening())} />
       </div>
       <div className="enter enter-3 flex flex-col gap-4">
-        <ContextArea busy={app.busy} onSetup={app.setup} onError={app.setError} />
-        <SetupUnclear items={app.setupUnclear} busy={app.busy} onResend={t => app.setup({ text: t })} />
+        <ContextArea busy={app.busy} onSetup={setupAndListen} onError={app.setError} />
+        <SetupUnclear items={app.setupUnclear} busy={app.busy} onResend={text => setupAndListen({ text })} />
       </div>
       <div className="enter enter-4"><ProfileChips profile={app.profile} onChange={app.setProfile} /></div>
       <div className="enter enter-5"><TranscriptFeed segments={app.segments} listening={app.listening} /></div>

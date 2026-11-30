@@ -157,6 +157,7 @@ export function useWispriya() {
   }, [profile, settings.language])
 
   const startListening = useCallback(async () => {
+    if (wantRef.current || micRef.current) return // already starting or listening
     setError(null)
     requestNotifyPermission()
     wantRef.current = true
