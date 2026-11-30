@@ -1,0 +1,27 @@
+# Self-hosting: the app plus Caddy, which gets HTTPS certificates for the domain automatically.
+#   DOMAIN=wispriya.in docker compose up -d --build
+# API keys come from web/server/.env on the server (never baked into the image).
+services:
+  app:
+    build: .
+    env_file: web/server/.env
+    environment:
+      PORT: "8080"
+    restart: unless-stopped
+    expose: ["8080"]
+
+  caddy:
+    image: caddy:2-alpine
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:-wispriya.in}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -7,3 +7,8 @@ providers.properties
 node_modules/
 web/client/dist/
 .env
+
+# local build artifacts and notes
+web/client/tsconfig.tsbuildinfo
+GODADDY-DNS-GUIDE.md
+WISPRIYA-CONTEXT.md
