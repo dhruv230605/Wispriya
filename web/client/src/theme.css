@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+/* ALL visual tokens live here. Reskin = edit this file. */
+:root {
+  --font-scale: 1;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius-sm: 10px; --radius-md: 16px; --radius-lg: 28px; --radius-pill: 999px;
+  --bg: #0b0f14; --surface: #151b23; --surface-2: #1e2631; --border: #2c3644;
+  --text: #eef2f7; --text-muted: #9aa7b8;
+  --accent: #5eead4; --accent-text: #04201c;
+  --danger: #ff6b6b; --danger-text: #2a0707;
+  --alert-bg: #3a2a07; --alert-border: #fbbf24; --alert-text: #fff4d6;
+  --ok: #4ade80;
+  --focus: #93c5fd;
+  --shadow: 0 6px 24px rgba(0,0,0,.45);
+  --border-w: 1px;
+}
+:root[data-theme="light"] {
+  --bg: #f6f8fb; --surface: #ffffff; --surface-2: #e9eef5; --border: #cbd5e1;
+  --text: #0f172a; --text-muted: #475569;
+  --accent: #0f766e; --accent-text: #ffffff;
+  --danger: #b91c1c; --danger-text: #ffffff;
+  --alert-bg: #fff3cd; --alert-border: #b7791f; --alert-text: #3b2a00;
+  --ok: #15803d; --focus: #1d4ed8;
+  --shadow: 0 6px 20px rgba(15,23,42,.15);
+}
+:root[data-contrast="high"] {
+  --bg: #000000; --surface: #000000; --surface-2: #111111; --border: #ffffff;
+  --text: #ffffff; --text-muted: #ffffff;
+  --accent: #ffff00; --accent-text: #000000;
+  --danger: #ff5555; --danger-text: #000000;
+  --alert-bg: #000000; --alert-border: #ffff00; --alert-text: #ffffff;
+  --focus: #00ffff; --shadow: none; --border-w: 3px;
+}
+:root[data-theme="light"][data-contrast="high"] {
+  --bg: #ffffff; --surface: #ffffff; --surface-2: #ffffff; --border: #000000;
+  --text: #000000; --text-muted: #000000;
+  --accent: #000000; --accent-text: #ffffff;
+  --danger: #b00000; --danger-text: #ffffff;
+  --alert-bg: #ffffff; --alert-border: #000000; --alert-text: #000000;
+  --focus: #0000ff;
+}
+
+html { font-size: calc(16px * var(--font-scale)); }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+.card { background: var(--surface); border: var(--border-w) solid var(--border); border-radius: var(--radius-md); padding: 1rem; box-shadow: var(--shadow); }
+.btn { min-height: 56px; padding: 0 1.1rem; border-radius: var(--radius-md); border: var(--border-w) solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 600; cursor: pointer; }
+.btn-primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.btn-danger { background: var(--danger); color: var(--danger-text); border-color: var(--danger); }
+.btn:disabled { opacity: .5; }
+.input { min-height: 56px; width: 100%; padding: 0 1rem; border-radius: var(--radius-md); border: var(--border-w) solid var(--border); background: var(--surface-2); color: var(--text); box-sizing: border-box; }
+.chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0 .8rem; border-radius: var(--radius-pill); background: var(--surface-2); border: var(--border-w) solid var(--border); }
+.muted { color: var(--text-muted); }
+.alert-card { background: var(--alert-bg); color: var(--alert-text); border: 3px solid var(--alert-border); border-radius: var(--radius-lg); padding: 1.1rem; box-shadow: var(--shadow); }
+.listen-btn { width: min(70vw, 260px); aspect-ratio: 1; border-radius: 50%; border: 6px solid var(--accent); background: var(--surface); color: var(--text); font-size: 1.6rem; font-weight: 800; cursor: pointer; box-shadow: var(--shadow); }
+.listen-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); animation: pulse 1.8s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 18px transparent, var(--shadow); } }
+@media (prefers-reduced-motion: reduce) { .listen-btn[aria-pressed="true"] { animation: none; } }
+.tabbar { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--surface); border-top: var(--border-w) solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+.tab { flex: 1; min-height: 64px; background: none; border: 0; color: var(--text-muted); font-weight: 600; cursor: pointer; }
+.tab[aria-current="page"] { color: var(--accent); border-top: 4px solid var(--accent); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
