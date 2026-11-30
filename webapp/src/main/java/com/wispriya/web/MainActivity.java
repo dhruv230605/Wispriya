@@ -52,7 +52,18 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         sWebView = webView;
-        setContentView(webView);
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.setBackgroundColor(0xFF0E1024);
+        root.addView(webView, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
+        // Android 15+ draws edge-to-edge: keep the page clear of the status and navigation bars.
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            androidx.core.graphics.Insets bars = insets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                            | androidx.core.view.WindowInsetsCompat.Type.ime());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return androidx.core.view.WindowInsetsCompat.CONSUMED;
+        });
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
