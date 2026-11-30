@@ -1,19 +1,26 @@
 import { useState } from 'react'
 import type { Unclear } from '../lib/types'
+import { Icon } from './Icons'
 
+/** Silent note when part of the setup couldn't be understood; resend just that detail. */
 export function SetupUnclear({ items, busy, onResend }: {
   items: Unclear[]; busy: boolean; onResend: (text: string) => Promise<void>
 }) {
   const [text, setText] = useState('')
   if (!items.length) return null
+  const send = async () => { if (text.trim()) { await onResend(text.trim()); setText('') } }
   return (
-    <section className="card flex flex-col gap-2" aria-label="Unclear details" data-testid="setup-unclear">
-      {items.map((u, i) => <p key={i} className="m-0">{u.message}</p>)}
-      <div className="flex gap-2">
-        <input className="input" aria-label="Resend the unclear detail" data-testid="setup-resend-input"
-          value={text} onChange={e => setText(e.target.value)} placeholder="Resend it here" />
-        <button className="btn btn-primary" aria-label="Send detail" data-testid="setup-resend-send"
-          disabled={busy || !text.trim()} onClick={async () => { await onResend(text.trim()); setText('') }}>Send</button>
+    <section className="unclear-box enter" aria-label="Unclear details" data-testid="setup-unclear">
+      <div className="flex gap-3 items-start">
+        <span className="icon-tile amber"><Icon name="help" /></span>
+        <div className="flex flex-col gap-1">{items.map((u, i) => <p key={i}>{u.message}</p>)}</div>
+      </div>
+      <div className="composer">
+        <input aria-label="Resend the unclear detail" data-testid="setup-resend-input" style={{ paddingLeft: 12 }}
+          value={text} onChange={e => setText(e.target.value)} placeholder="Resend just that detail…"
+          onKeyDown={e => { if (e.key === 'Enter') void send() }} />
+        <button className="send-btn" aria-label="Send detail" data-testid="setup-resend-send"
+          disabled={busy || !text.trim()} onClick={() => void send()}><Icon name="up" size={22} stroke={2.5} /></button>
       </div>
     </section>
   )

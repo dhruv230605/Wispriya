@@ -9,18 +9,23 @@ import { TranscriptFeed } from '../components/TranscriptFeed'
 
 export function ListenScreen({ app }: { app: App }) {
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="greeting">{app.profile.name ? `Hi ${app.profile.name} 👋` : 'Hi there 👋'}</h1>
-        <p className="greeting-sub">I'll listen for anything meant for you.</p>
+    <div className="flex flex-col gap-7">
+      <div className="enter">
+        <p className="hello">Hello{app.profile.name ? ` ${app.profile.name}` : ''} <span className="wave-hand">👋</span></p>
+        {!app.current && <h1 className="headline">I'll catch anything <span className="grad-text">meant for you.</span></h1>}
       </div>
-      <ListenToggle listening={app.listening} connected={app.connected}
-        onToggle={() => (app.listening ? app.stopListening() : void app.startListening())} />
+      {/* a fresh alert goes first so it's visible without scrolling; the orb steps back */}
       <AlertCard record={app.current} showLatency={app.settings.showLatency} onClarify={app.clarify} />
-      <ContextArea busy={app.busy} onSetup={app.setup} onError={app.setError} />
-      <SetupUnclear items={app.setupUnclear} busy={app.busy} onResend={t => app.setup({ text: t })} />
-      <ProfileChips profile={app.profile} onChange={app.setProfile} />
-      <TranscriptFeed segments={app.segments} />
+      <div className={'enter enter-2' + (app.current ? ' compact' : '')}>
+        <ListenToggle listening={app.listening} connected={app.connected}
+          onToggle={() => (app.listening ? app.stopListening() : void app.startListening())} />
+      </div>
+      <div className="enter enter-3 flex flex-col gap-4">
+        <ContextArea busy={app.busy} onSetup={app.setup} onError={app.setError} />
+        <SetupUnclear items={app.setupUnclear} busy={app.busy} onResend={t => app.setup({ text: t })} />
+      </div>
+      <div className="enter enter-4"><ProfileChips profile={app.profile} onChange={app.setProfile} /></div>
+      <div className="enter enter-5"><TranscriptFeed segments={app.segments} listening={app.listening} /></div>
       <DemoButtons onDemo={app.runDemo} />
     </div>
   )

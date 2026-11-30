@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
 import type { SetupBody } from '../lib/api'
 import { blobToBase64, fileToJpegBase64 } from '../lib/image'
+import { Icon } from './Icons'
 
+/** "Tell me about it": one input bar. Speak (mic ball), type, or snap a ticket. */
 export function ContextArea({ busy, onSetup, onError }: {
   busy: boolean; onSetup: (b: SetupBody) => Promise<void>; onError: (m: string) => void
 }) {
@@ -13,8 +15,8 @@ export function ContextArea({ busy, onSetup, onError }: {
   const saveText = async () => {
     const t = text.trim()
     if (!t) return
-    await onSetup({ text: t })
     setText('')
+    await onSetup({ text: t })
   }
 
   const onPhoto = async (f: File | undefined) => {
@@ -46,28 +48,43 @@ export function ContextArea({ busy, onSetup, onError }: {
     }
   }
 
+  const hasText = text.trim().length > 0
+
   return (
-    <section className="card flex flex-col gap-3" aria-label="Your context">
-      <h2 className="m-0 text-lg">Tell me about you (optional)</h2>
-      <div className="flex gap-2">
-        <input className="input" data-testid="context-text" aria-label="Context text" value={text}
-          placeholder="I'm Rahul, token 46" onChange={e => setText(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') void saveText() }} />
-        <button className="btn btn-primary" data-testid="context-save" aria-label="Save context"
-          disabled={busy || !text.trim()} onClick={() => void saveText()}>Save</button>
+    <section className="section" aria-label="Tell me about it">
+      <div className="section-head">
+        <h2 className="section-title">Tell me about it</h2>
+        <span className="section-meta">{busy ? 'Understanding…' : 'Optional'}</span>
       </div>
-      <div className="flex gap-2">
-        <button className="btn flex-1" data-testid="context-photo" aria-label="Photograph a ticket or boarding pass"
-          disabled={busy} onClick={() => fileRef.current?.click()}>Photo</button>
+      <div className="composer">
+        <button className="icon-btn" data-testid="context-photo" aria-label="Snap a ticket or boarding pass"
+          disabled={busy || recording} onClick={() => fileRef.current?.click()}>
+          <Icon name="camera" size={22} />
+        </button>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden
           aria-label="Photo file" onChange={e => void onPhoto(e.target.files?.[0])} />
-        <button className={'btn flex-1 ' + (recording ? 'btn-danger' : '')} data-testid="context-dictate"
-          aria-label={recording ? 'Stop dictation' : 'Dictate context'} aria-pressed={recording}
-          disabled={busy && !recording} onClick={() => void toggleDictate()}>
-          {recording ? 'Stop dictating' : 'Dictate'}
-        </button>
+        {recording ? (
+          <span className="flex-1 flex items-center gap-3 px-1 font-semibold" role="status">
+            <span className="live-dot" />Listening… tap to finish
+          </span>
+        ) : (
+          <input data-testid="context-text" aria-label="Tell me your name, token, flight or where you are" value={text}
+            placeholder="I'm Rahul, token 46, flight AI 202…" onChange={e => setText(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') void saveText() }} />
+        )}
+        {busy && !recording && <span className="spinner" aria-hidden="true" />}
+        {hasText && !recording ? (
+          <button className="send-btn" data-testid="context-save" aria-label="Save" disabled={busy} onClick={() => void saveText()}>
+            <Icon name="up" size={22} stroke={2.5} />
+          </button>
+        ) : (
+          <button className={'send-btn mic-ball' + (recording ? ' rec' : '')} data-testid="context-dictate"
+            aria-label={recording ? 'Finish speaking' : 'Speak instead of typing'} aria-pressed={recording}
+            disabled={busy && !recording} onClick={() => void toggleDictate()}>
+            {recording ? <span className="stop-square" /> : <Icon name="mic" size={22} stroke={2.3} />}
+          </button>
+        )}
       </div>
-      {busy && <p className="muted m-0" role="status">Understanding...</p>}
     </section>
   )
 }

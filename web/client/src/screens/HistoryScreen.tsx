@@ -1,26 +1,41 @@
 import type { App } from '../hooks/useWispriya'
+import { Icon, type IconName } from '../components/Icons'
+
+const ICON: Record<string, IconName> = { direct: 'user', identifier: 'ticket', broad: 'users', status: 'plane' }
 
 export function HistoryScreen({ app, onOpen }: { app: App; onOpen: () => void }) {
   return (
-    <section aria-label="Alert history">
-      <h1 className="text-2xl mt-0">History</h1>
-      <ul className="list-none p-0 m-0 flex flex-col gap-2" data-testid="history-list">
-        {app.records.length === 0 && <li className="muted">No alerts yet.</li>}
-        {app.records.map(r => (
-          <li key={r.alert.id}>
-            <button className="card w-full text-left min-h-[64px] cursor-pointer" data-testid="history-item"
-              aria-label={`Replay alert: ${r.alert.headline}`}
-              onClick={() => { app.replay(r.alert.id); onOpen() }}>
-              <div className="font-bold">{r.alert.headline}</div>
-              <div className="muted text-sm">
-                {new Date(r.receivedAt).toLocaleTimeString()}
-                {r.latency != null && ` · ${r.latency} ms`}
-                {r.alert.kind === 'status' && ' · status'}
-              </div>
-            </button>
-          </li>
-        ))}
-      </ul>
+    <section className="flex flex-col gap-5" aria-label="Alert history">
+      <div className="enter">
+        <p className="hello">Everything that buzzed</p>
+        <h1 className="headline">History</h1>
+      </div>
+      {app.records.length === 0 ? (
+        <div className="panel empty enter enter-2" data-testid="history-list">
+          <span className="brand-orb" aria-hidden="true" />
+          <p className="font-bold" style={{ color: 'var(--ink)' }}>Nothing yet</p>
+          <p className="text-sm">Alerts land here so you can replay them later.</p>
+        </div>
+      ) : (
+        <ul className="list panel enter enter-2" data-testid="history-list">
+          {app.records.map(r => (
+            <li key={r.alert.id}>
+              <button className="row" data-testid="history-item" aria-label={`Replay alert: ${r.alert.headline}`}
+                onClick={() => { app.replay(r.alert.id); onOpen() }}>
+                <span className={'icon-tile' + (r.alert.unclear ? ' amber' : '')}><Icon name={r.alert.unclear ? 'help' : ICON[r.alert.kind] || 'bell'} /></span>
+                <span className="row-main">
+                  <span className="row-title block truncate">{r.alert.sensitive ? r.alert.lockScreenText : r.alert.headline}</span>
+                  <span className="row-sub block">
+                    {new Date(r.receivedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {r.latency != null && ` · ⚡ ${r.latency} ms`}
+                  </span>
+                </span>
+                <span className="faint"><Icon name="chevron" size={18} /></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }

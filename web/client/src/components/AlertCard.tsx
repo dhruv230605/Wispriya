@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { AlertRecord } from '../lib/types'
+import { Icon, type IconName } from './Icons'
+
+const KIND: Record<string, [string, IconName]> = {
+  direct: ['Someone called you', 'user'],
+  identifier: ['Your number was called', 'ticket'],
+  broad: ['This applies to you', 'users'],
+  status: ['Travel update', 'plane'],
+}
 
 export function AlertCard({ record, showLatency, onClarify }: {
   record: AlertRecord | null; showLatency: boolean; onClarify: (alertId: string, text: string) => void
@@ -15,31 +23,43 @@ export function AlertCard({ record, showLatency, onClarify }: {
         const a = record.alert
         const hide = a.sensitive && !revealed && a.identifier
         const headline = hide ? a.headline.split(a.identifier!).join('••••') : a.headline
+        const [kicker, icon] = a.unclear ? ['Needs one detail', 'help' as IconName] : (KIND[a.kind] || KIND.broad)
+        const send = () => { if (text.trim()) { onClarify(a.id, text.trim()); setText('') } }
         return (
-          <article className={'alert-card flex flex-col gap-3' + (a.unclear ? ' is-unclear' : '')} data-testid="alert-card">
-            <div className="flex justify-between items-start gap-2">
-              <h2 className="m-0 alert-headline" data-testid="alert-headline">{headline}</h2>
+          <article key={a.id} className={'alert' + (a.unclear ? ' is-unclear' : '')} data-testid="alert-card">
+            <span className="alert-shine" aria-hidden="true" />
+            <div className="alert-top">
+              <span className={'icon-tile' + (a.unclear ? ' amber' : '')}><Icon name={icon} /></span>
+              <div>
+                <div className="kicker">{kicker}</div>
+                <div className="time">{new Date(record.receivedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+              </div>
               {showLatency && record.latency != null && (
-                <span className="chip shrink-0" data-testid="latency" aria-label={`Latency ${record.latency} milliseconds`}>
-                  {record.latency} ms
+                <span className="latency" data-testid="latency" aria-label={`Buzzed ${record.latency} milliseconds after the words were spoken`}>
+                  ⚡ {record.latency} ms
                 </span>
               )}
             </div>
+            <h2 className="alert-headline" data-testid="alert-headline">{headline}</h2>
             {a.sensitive && a.identifier && (
-              <button className="btn self-start" aria-label={revealed ? 'Hide identifier' : 'Reveal identifier'}
-                onClick={() => setRevealed(r => !r)}>{revealed ? 'Hide' : 'Tap to reveal'}: {revealed ? a.identifier : '••••'}</button>
+              <button className="reveal" aria-label={revealed ? 'Hide number' : 'Reveal number'} onClick={() => setRevealed(r => !r)}>
+                <Icon name="lock" size={15} /> {revealed ? a.identifier : 'Tap to reveal'}
+              </button>
             )}
-            {a.action && <p className="m-0 action-chip">{a.action}</p>}
-            {a.matchedText && <p className="m-0 muted">Heard: “{a.matchedText}”</p>}
+            {a.action && !a.unclear && (
+              <p className="action-pill">{a.action} <Icon name="arrow" size={18} stroke={2.5} /></p>
+            )}
+            {a.matchedText && <p className="heard">Heard “{a.matchedText}”</p>}
             {a.unclear && (
-              <div className="flex flex-col gap-2 border-t pt-3" style={{ borderColor: 'var(--alert-border)' }}>
-                <p className="m-0" data-testid="alert-unclear">{a.unclear.message}</p>
-                <div className="flex gap-2">
-                  <input className="input" data-testid="clarify-input" aria-label={`Resend ${a.unclear.field} or the full announcement`}
-                    value={text} placeholder={`Resend ${a.unclear.field}`} onChange={e => setText(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter' && text.trim()) { onClarify(a.id, text.trim()); setText('') } }} />
-                  <button className="btn btn-primary" data-testid="clarify-send" aria-label="Send clarification"
-                    disabled={!text.trim()} onClick={() => { onClarify(a.id, text.trim()); setText('') }}>Send</button>
+              <div className="unclear-box">
+                <p data-testid="alert-unclear">{a.unclear.message}</p>
+                <div className="composer">
+                  <input data-testid="clarify-input" aria-label={`Resend the ${a.unclear.field} or the full announcement`}
+                    value={text} placeholder={`Type the ${a.unclear.field}…`} onChange={e => setText(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') send() }} style={{ paddingLeft: 12 }} />
+                  <button className="send-btn" data-testid="clarify-send" aria-label="Send" disabled={!text.trim()} onClick={send}>
+                    <Icon name="up" size={22} stroke={2.5} />
+                  </button>
                 </div>
               </div>
             )}

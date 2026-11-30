@@ -38,6 +38,11 @@ export async function startMic(onFrame: (buf: ArrayBuffer) => void): Promise<Mic
   const node = new AudioWorkletNode(ctx, 'down')
   node.port.onmessage = (e: MessageEvent<ArrayBuffer>) => {
     const pcm = e.data
+    // loudness for the orb animation (0..1)
+    const s = new Int16Array(pcm); let sum = 0
+    for (let i = 0; i < s.length; i += 4) sum += s[i] * s[i]
+    const rms = Math.sqrt(sum / (s.length / 4)) / 32768
+    window.dispatchEvent(new CustomEvent('wispriya-level', { detail: Math.min(1, rms * 6) }))
     const out = new ArrayBuffer(8 + pcm.byteLength)
     // frame just completed; its first sample was ~100 ms ago
     new DataView(out).setFloat64(0, Date.now() - (pcm.byteLength / 2 / 16000) * 1000, true)
@@ -49,6 +54,7 @@ export async function startMic(onFrame: (buf: ArrayBuffer) => void): Promise<Mic
   if (ctx.state === 'suspended') await ctx.resume()
   return {
     stop() {
+      window.dispatchEvent(new CustomEvent('wispriya-level', { detail: 0 }))
       try { node.disconnect(); src.disconnect() } catch { /* ignore */ }
       stream.getTracks().forEach(t => t.stop())
       void ctx.close()
