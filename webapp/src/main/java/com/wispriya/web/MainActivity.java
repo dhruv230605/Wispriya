@@ -50,6 +50,8 @@ public class MainActivity extends Activity {
         ch.enableVibration(true);
         getSystemService(NotificationManager.class).createNotificationChannel(ch);
 
+        // debug builds: lets chrome://inspect (and test tools) see the page
+        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true);
         webView = new WebView(this);
         sWebView = webView;
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
@@ -224,11 +226,19 @@ public class MainActivity extends Activity {
             post(json, false);
         }
 
+        private String norm(String s) {
+            return s.toLowerCase().replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        }
+
         private void post(String json, boolean vibrate) {
             try {
                 JSONObject a = new JSONObject(json);
                 String id = a.optString("id", "");
-                String body = (a.optString("headline", "") + " " + a.optString("action", "")).trim();
+                String headline = a.optString("headline", "").trim();
+                String action = a.optString("action", "").trim();
+                // the headline usually already says what to do ("Token 46 called - go to bay 7"); don't repeat it
+                boolean repeats = action.isEmpty() || norm(headline).contains(norm(action));
+                String body = repeats ? headline : headline + ". " + action;
                 String lock = a.optString("lockScreenText", "");
                 boolean sensitive = a.optBoolean("sensitive", false);
                 int nid = 100 + (id.hashCode() & 0xffff);
