@@ -37,7 +37,7 @@ export function SettingsScreen({ app }: { app: App }) {
         </label>
         <Row icon="vibrate" label="Vibration" sub="Buzz the moment it's about you" testid="settings-vibrate" on={s.vibrate} onChange={v => set({ vibrate: v })} />
         <Row icon="volume" label="Spoken alerts" sub="Reads alerts into your earbuds" testid="settings-speak" on={s.speak} onChange={v => set({ speak: v })} />
-        <Row icon="gauge" label="Show speed" sub="Time from words spoken to buzz" testid="settings-latency" on={s.showLatency} onChange={v => set({ showLatency: v })} />
+        <Row icon="gauge" label="Show speed" sub="Time from words spoken to buzz" testid="settings-latency" on={s.showSpeed} onChange={v => set({ showSpeed: v })} />
       </div>
 
       <p className="group-label">Display</p>

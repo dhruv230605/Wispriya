@@ -27,7 +27,7 @@ export function HistoryScreen({ app, onOpen }: { app: App; onOpen: () => void })
                   <span className="row-title block truncate">{r.alert.sensitive ? r.alert.lockScreenText : r.alert.headline}</span>
                   <span className="row-sub block">
                     {new Date(r.receivedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    {r.latency != null && ` · ⚡ ${r.latency} ms`}
+                    {app.settings.showSpeed && r.latency != null && ` · ${r.latency} ms`}
                   </span>
                 </span>
                 <span className="faint"><Icon name="chevron" size={18} /></span>

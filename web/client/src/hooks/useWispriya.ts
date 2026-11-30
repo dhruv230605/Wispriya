@@ -10,6 +10,8 @@ import { startMic, type Mic } from '../lib/mic'
 
 export type DemoKind = 'direct' | 'broad' | 'noisy'
 
+const LANG_NAMES: Record<string, string> = { en: 'English', hi: 'Hindi', pa: 'Punjabi', ta: 'Tamil', bn: 'Bengali', mr: 'Marathi' }
+
 const DEMOS: Record<DemoKind, { profile: Partial<Profile>; steps: { text: string; final: boolean }[] }> = {
   direct: {
     profile: { name: 'Rahul', aliases: [], identifiers: [], situation: '' },
@@ -66,7 +68,11 @@ export function useWispriya() {
   const effectiveProfile = useCallback((): Profile => {
     const p = profileRef.current
     const l = settingsRef.current.language
-    return l === 'auto' ? p : { ...p, language: l }
+    if (l === 'auto') return p
+    // an explicit choice wins over whatever style was inferred from speech
+    if (l === 'hinglish') return { ...p, language: 'hi', languageStyle: 'Hinglish: Hindi mixed with English, written in Latin script' }
+    const name = LANG_NAMES[l] || l
+    return { ...p, language: l, languageStyle: `${name} in its native script` }
   }, [])
   const effectiveLang = () => effectiveProfile().language || 'en'
 
@@ -226,6 +232,7 @@ export function useWispriya() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const dismiss = () => setCurrentId(null)
   const replay = (id: string) => {
     const r = records.find(x => x.alert.id === id)
     if (!r) return
@@ -239,7 +246,7 @@ export function useWispriya() {
   return {
     settings, patchSettings, profile, setProfile, records, current, segments, listening, connected,
     busy, error, setError, setupUnclear, setSetupUnclear, pinRequired, serverInfo,
-    startListening, stopListening, runDemo, setup, clarify, replay,
+    startListening, stopListening, runDemo, setup, clarify, replay, dismiss,
   }
 }
 export type App = ReturnType<typeof useWispriya>

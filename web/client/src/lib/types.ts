@@ -36,7 +36,7 @@ export type Settings = {
   largeText: boolean
   vibrate: boolean
   speak: boolean
-  showLatency: boolean
+  showSpeed: boolean
   language: string
   pin: string
 }
@@ -47,7 +47,7 @@ export const emptyProfile = (): Profile => ({
 
 export const defaultSettings: Settings = {
   theme: 'light', highContrast: false, largeText: false, vibrate: true, speak: false,
-  showLatency: true, language: 'auto', pin: '',
+  showSpeed: false, language: 'auto', pin: '',
 }
 
 export const LANGUAGES: [string, string][] = [

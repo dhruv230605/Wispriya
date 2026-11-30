@@ -15,7 +15,7 @@ export function ListenScreen({ app }: { app: App }) {
         {!app.current && <h1 className="headline">I'll catch anything <span className="grad-text">meant for you.</span></h1>}
       </div>
       {/* a fresh alert goes first so it's visible without scrolling; the orb steps back */}
-      <AlertCard record={app.current} showLatency={app.settings.showLatency} onClarify={app.clarify} />
+      <AlertCard record={app.current} showSpeed={app.settings.showSpeed} onClarify={app.clarify} onDismiss={app.dismiss} />
       <div className={'enter enter-2' + (app.current ? ' compact' : '')}>
         <ListenToggle listening={app.listening} connected={app.connected}
           onToggle={() => (app.listening ? app.stopListening() : void app.startListening())} />
