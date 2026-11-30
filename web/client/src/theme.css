@@ -373,12 +373,9 @@ h1, h2, h3, p { margin: 0; }
 
 /* ───────────── Wide screens (laptop, desktop) ───────────── */
 @media (min-width: 1024px) {
-  .shell { max-width: 1240px; padding: 22px 48px 64px; }
-  .topbar { min-height: 56px; margin-bottom: 40px; }
+  .shell { max-width: 1240px; padding: 22px 48px 130px; }
+  .topbar { margin-bottom: 40px; }
   .brand { font-size: 1.25rem; }
-  /* tabs move from the bottom of the screen into the top bar */
-  .tabbar { top: 22px; bottom: auto; width: 400px; }
-  .tab { min-height: 44px; }
   .listen-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 64px; align-items: start; }
   .listen-main { position: sticky; top: 40px; }
   .listen-side { padding-top: 8px; }
