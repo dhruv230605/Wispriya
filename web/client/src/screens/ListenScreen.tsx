@@ -6,13 +6,15 @@ import { ListenToggle } from '../components/ListenToggle'
 import { ProfileChips } from '../components/ProfileChips'
 import { SetupUnclear } from '../components/SetupUnclear'
 import { TranscriptFeed } from '../components/TranscriptFeed'
+import { useT } from '../lib/i18n'
 
 export function ListenScreen({ app }: { app: App }) {
+  const t = useT()
   return (
     <div className="flex flex-col gap-7">
       <div className="enter">
-        <p className="hello">Hello{app.profile.name ? ` ${app.profile.name}` : ''} <span className="wave-hand">👋</span></p>
-        {!app.current && <h1 className="headline">I'll catch anything <span className="grad-text">meant for you.</span></h1>}
+        <p className="hello">{t('hello')}{app.profile.name ? ` ${app.profile.name}` : ''} <span className="wave-hand">👋</span></p>
+        {!app.current && <h1 className="headline">{t('headlineA')} <span className="grad-text">{t('headlineB')}</span></h1>}
       </div>
       {/* a fresh alert goes first so it's visible without scrolling; the orb steps back */}
       <AlertCard record={app.current} showSpeed={app.settings.showSpeed} onClarify={app.clarify} onDismiss={app.dismiss} />

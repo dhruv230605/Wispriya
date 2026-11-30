@@ -3,7 +3,7 @@
 /* ───────────── Tokens ───────────── */
 :root {
   --font-scale: 1;
-  --font: "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Sans Bengali", "Noto Sans Tamil", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --bg: #ffffff;
   --bg-soft: #f6f7fe;

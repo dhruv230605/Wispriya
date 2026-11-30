@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from './Icons'
+import { useT } from '../lib/i18n'
 
 /** The orb: the one big Start/Stop control. Tilts toward the pointer, swells with mic volume. */
 export function ListenToggle({ listening, connected, onToggle }: {
   listening: boolean; connected: boolean; onToggle: () => void
 }) {
+  const t = useT()
   const stage = useRef<HTMLDivElement>(null)
   const [ripples, setRipples] = useState<number[]>([])
 
@@ -49,7 +51,7 @@ export function ListenToggle({ listening, connected, onToggle }: {
         <span className="orb-ring" aria-hidden="true" />
         <span className="orb-ring" aria-hidden="true" />
         <button className="orb" data-testid="listen-toggle" aria-pressed={listening}
-          aria-label={listening ? 'Stop listening' : 'Start listening'} onClick={click}>
+          aria-label={listening ? t('stopListening') : t('startListening')} onClick={click}>
           <span className="orb-layer orb-base" />
           <span className="orb-layer orb-swirl" />
           <span className="orb-layer orb-swirl two" />
@@ -66,11 +68,11 @@ export function ListenToggle({ listening, connected, onToggle }: {
         </button>
       </div>
       <div className="orb-caption" role="status" aria-live="polite">
-        <strong>{listening ? 'Listening for you' : 'Tap the orb to listen'}</strong>
+        <strong>{listening ? t('orbLive') : t('orbIdle')}</strong>
         <span>
           {listening
-            ? (connected ? "Your phone buzzes the moment it's about you." : 'Connecting…')
-            : 'Works in the background, even on a call.'}
+            ? (connected ? t('orbLiveSub') : t('orbConnecting'))
+            : t('orbIdleSub')}
         </span>
       </div>
     </div>
