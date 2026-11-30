@@ -31,7 +31,7 @@ export default function App() {
             <button className="btn-ghost" aria-label={t('ok')} onClick={() => app.setError(null)}>{t('ok')}</button>
           </div>
         )}
-        <main key={tab}>
+        <main key={tab} className={'screen-' + tab}>
           {tab === 'listen' && <ListenScreen app={app} />}
           {tab === 'history' && <HistoryScreen app={app} onOpen={() => setTab('listen')} />}
           {tab === 'settings' && <SettingsScreen app={app} />}

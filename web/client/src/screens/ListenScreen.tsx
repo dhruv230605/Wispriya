@@ -17,7 +17,9 @@ export function ListenScreen({ app }: { app: App }) {
     return app.setup(body)
   }
   return (
-    <div className="flex flex-col gap-7">
+    // phone: one column. Laptop: the orb and alerts stay pinned on the left, everything else on the right
+    <div className="listen-grid">
+      <div className="listen-main">
       <div className="enter">
         <p className="hello">{t('hello')}{app.profile.name ? ` ${app.profile.name}` : ''} <span className="wave-hand">👋</span></p>
         {!app.current && <h1 className="headline">{t('headlineA')} <span className="grad-text">{t('headlineB')}</span></h1>}
@@ -28,6 +30,8 @@ export function ListenScreen({ app }: { app: App }) {
         <ListenToggle listening={app.listening} connected={app.connected}
           onToggle={() => (app.listening ? app.stopListening() : void app.startListening())} />
       </div>
+      </div>
+      <div className="listen-side">
       <div className="enter enter-3 flex flex-col gap-4">
         <ContextArea busy={app.busy} onSetup={setupAndListen} onError={app.setError} />
         <SetupUnclear items={app.setupUnclear} busy={app.busy} onResend={text => setupAndListen({ text })} />
@@ -35,6 +39,7 @@ export function ListenScreen({ app }: { app: App }) {
       <div className="enter enter-4"><ProfileChips profile={app.profile} onChange={app.setProfile} /></div>
       <div className="enter enter-5"><TranscriptFeed segments={app.segments} listening={app.listening} /></div>
       <DemoButtons onDemo={app.runDemo} />
+      </div>
     </div>
   )
 }
