@@ -24,20 +24,56 @@ registerProcessor('down', Down)
 
 export type Mic = { stop: () => void }
 
-/** Starts mic capture; onFrame gets 8-byte Float64LE epoch ms + PCM16LE, ready to send. */
-export async function startMic(onFrame: (buf: ArrayBuffer) => void): Promise<Mic> {
+type Capture = { ctx: AudioContext; close: () => void }
+
+/** One capture pipeline: mic stream -> AudioWorklet (16 kHz PCM16) -> onPcm. */
+async function openCapture(onPcm: (pcm: ArrayBuffer) => void): Promise<Capture> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true },
   })
   const AC = window.AudioContext || window.webkitAudioContext!
   const ctx = new AC()
-  const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }))
-  await ctx.audioWorklet.addModule(url)
-  URL.revokeObjectURL(url)
-  const src = ctx.createMediaStreamSource(stream)
-  const node = new AudioWorkletNode(ctx, 'down')
-  node.port.onmessage = (e: MessageEvent<ArrayBuffer>) => {
-    const pcm = e.data
+  try {
+    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }))
+    await ctx.audioWorklet.addModule(url)
+    URL.revokeObjectURL(url)
+    const src = ctx.createMediaStreamSource(stream)
+    const node = new AudioWorkletNode(ctx, 'down')
+    node.port.onmessage = (e: MessageEvent<ArrayBuffer>) => onPcm(e.data)
+    const mute = ctx.createGain(); mute.gain.value = 0
+    src.connect(node); node.connect(mute); mute.connect(ctx.destination)
+    if (ctx.state !== 'running') await ctx.resume().catch(() => {})
+    return {
+      ctx,
+      close() {
+        try { node.port.onmessage = null; node.disconnect(); src.disconnect() } catch { /* ignore */ }
+        stream.getTracks().forEach(t => t.stop())
+        void ctx.close().catch(() => {})
+      },
+    }
+  } catch (e) {
+    stream.getTracks().forEach(t => t.stop())
+    void ctx.close().catch(() => {})
+    throw e
+  }
+}
+
+declare global { interface Window { __wispriyaMic?: { state: string; idleMs: number; restarts: number; ctx: AudioContext } } }
+
+/**
+ * Starts mic capture; onFrame gets 8-byte Float64LE epoch ms + PCM16LE, ready to send.
+ * Self-healing: in some Android WebView starts the pipeline delivers no audio at all even though the
+ * mic is open. Frames arrive every 100 ms even in silence, so a gap means capture is stuck: first try
+ * resuming the AudioContext, then rebuild the whole pipeline.
+ */
+export async function startMic(onFrame: (buf: ArrayBuffer) => void): Promise<Mic> {
+  let last = Date.now()
+  let stopped = false
+  let restarting = false
+  let restarts = 0
+  const onPcm = (pcm: ArrayBuffer) => {
+    if (stopped) return
+    last = Date.now()
     // loudness for the orb animation (0..1)
     const s = new Int16Array(pcm); let sum = 0
     for (let i = 0; i < s.length; i += 4) sum += s[i] * s[i]
@@ -49,15 +85,32 @@ export async function startMic(onFrame: (buf: ArrayBuffer) => void): Promise<Mic
     new Uint8Array(out, 8).set(new Uint8Array(pcm))
     onFrame(out)
   }
-  const mute = ctx.createGain(); mute.gain.value = 0
-  src.connect(node); node.connect(mute); mute.connect(ctx.destination)
-  if (ctx.state === 'suspended') await ctx.resume()
+  let cur = await openCapture(onPcm)
+  last = Date.now()
+  const watchdog = window.setInterval(async () => {
+    if (stopped || restarting) return
+    const idle = Date.now() - last
+    window.__wispriyaMic = { state: cur.ctx.state, idleMs: idle, restarts, ctx: cur.ctx }
+    if (idle > 1200 && cur.ctx.state !== 'running') void cur.ctx.resume().catch(() => {})
+    if (idle < 2500) return
+    restarting = true
+    console.warn(`[mic] no audio for ${idle} ms (context ${cur.ctx.state}); restarting capture`)
+    cur.close()
+    try {
+      const next = await openCapture(onPcm)
+      if (stopped) next.close(); else { cur = next; restarts++ }
+    } catch (e) {
+      console.warn('[mic] restart failed', e)
+    }
+    last = Date.now()
+    restarting = false
+  }, 1000)
   return {
     stop() {
+      stopped = true
+      window.clearInterval(watchdog)
       window.dispatchEvent(new CustomEvent('wispriya-level', { detail: 0 }))
-      try { node.disconnect(); src.disconnect() } catch { /* ignore */ }
-      stream.getTracks().forEach(t => t.stop())
-      void ctx.close()
+      cur.close()
     },
   }
 }
