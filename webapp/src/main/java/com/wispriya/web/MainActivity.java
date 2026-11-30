@@ -38,7 +38,14 @@ public class MainActivity extends Activity {
     private static final String RETRY_URL = "https://wispriya.invalid/retry";
 
     private static WebView sWebView;
+    // true until the page has loaded once in this app process: a cold start tells the page to forget
+    // what it was listening for (?fresh=1). Unfolding, rotating or reopening from the notification keeps it.
+    private static boolean sColdStart = true;
     private WebView webView;
+
+    private static String startUrl() {
+        return sColdStart ? BuildConfig.WEB_URL + (BuildConfig.WEB_URL.contains("?") ? "&" : "?") + "fresh=1" : BuildConfig.WEB_URL;
+    }
     private PermissionRequest pendingWebPermission;
     private ValueCallback<Uri[]> fileCallback;
     private Uri cameraUri;
@@ -74,6 +81,11 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new Bridge(), "WispriyaAndroid");
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public void onPageFinished(WebView v, String url) {
+                if (url != null && url.startsWith(BuildConfig.WEB_URL)) sColdStart = false;
+            }
+
+            @Override
             public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
                 if (req.isForMainFrame()) showRetry();
             }
@@ -81,7 +93,7 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 if (RETRY_URL.equals(req.getUrl().toString())) {
-                    v.loadUrl(BuildConfig.WEB_URL);
+                    v.loadUrl(startUrl());
                     return true;
                 }
                 return false;
@@ -141,7 +153,7 @@ public class MainActivity extends Activity {
         if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), REQ_PERMS);
 
         if (savedInstanceState != null) webView.restoreState(savedInstanceState);
-        else webView.loadUrl(BuildConfig.WEB_URL);
+        else webView.loadUrl(startUrl());
     }
 
     private void showRetry() {
