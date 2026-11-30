@@ -9,7 +9,11 @@ import { TranscriptFeed } from '../components/TranscriptFeed'
 
 export function ListenScreen({ app }: { app: App }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
+      <div>
+        <h1 className="greeting">{app.profile.name ? `Hi ${app.profile.name} 👋` : 'Hi there 👋'}</h1>
+        <p className="greeting-sub">I'll listen for anything meant for you.</p>
+      </div>
       <ListenToggle listening={app.listening} connected={app.connected}
         onToggle={() => (app.listening ? app.stopListening() : void app.startListening())} />
       <AlertCard record={app.current} showLatency={app.settings.showLatency} onClarify={app.clarify} />

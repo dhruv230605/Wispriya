@@ -9,9 +9,9 @@ export default function App() {
   const app = useWispriya()
   const [tab, setTab] = useState<Tab>('listen')
   return (
-    <div className="mx-auto max-w-xl px-4 pt-4 pb-28">
+    <div className="mx-auto max-w-xl px-5 pt-5 pb-32">
       <header className="flex items-center justify-between mb-4">
-        <strong className="text-xl">Wispriya</strong>
+        <strong className="text-lg" style={{ color: "var(--accent)" }}>Wispriya</strong>
         <span className="muted text-sm">listens when you can't</span>
       </header>
       {app.error && (

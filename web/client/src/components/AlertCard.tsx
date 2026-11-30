@@ -16,9 +16,9 @@ export function AlertCard({ record, showLatency, onClarify }: {
         const hide = a.sensitive && !revealed && a.identifier
         const headline = hide ? a.headline.split(a.identifier!).join('••••') : a.headline
         return (
-          <article className="alert-card flex flex-col gap-2" data-testid="alert-card">
+          <article className={'alert-card flex flex-col gap-3' + (a.unclear ? ' is-unclear' : '')} data-testid="alert-card">
             <div className="flex justify-between items-start gap-2">
-              <h2 className="m-0 text-2xl leading-tight" data-testid="alert-headline">{headline}</h2>
+              <h2 className="m-0 alert-headline" data-testid="alert-headline">{headline}</h2>
               {showLatency && record.latency != null && (
                 <span className="chip shrink-0" data-testid="latency" aria-label={`Latency ${record.latency} milliseconds`}>
                   {record.latency} ms
@@ -29,10 +29,10 @@ export function AlertCard({ record, showLatency, onClarify }: {
               <button className="btn self-start" aria-label={revealed ? 'Hide identifier' : 'Reveal identifier'}
                 onClick={() => setRevealed(r => !r)}>{revealed ? 'Hide' : 'Tap to reveal'}: {revealed ? a.identifier : '••••'}</button>
             )}
-            {a.action && <p className="m-0 text-xl font-bold">{a.action}</p>}
+            {a.action && <p className="m-0 action-chip">{a.action}</p>}
             {a.matchedText && <p className="m-0 muted">Heard: “{a.matchedText}”</p>}
             {a.unclear && (
-              <div className="flex flex-col gap-2 border-t-2 pt-2" style={{ borderColor: 'var(--alert-border)' }}>
+              <div className="flex flex-col gap-2 border-t pt-3" style={{ borderColor: 'var(--alert-border)' }}>
                 <p className="m-0" data-testid="alert-unclear">{a.unclear.message}</p>
                 <div className="flex gap-2">
                   <input className="input" data-testid="clarify-input" aria-label={`Resend ${a.unclear.field} or the full announcement`}

@@ -46,7 +46,7 @@ export const emptyProfile = (): Profile => ({
 })
 
 export const defaultSettings: Settings = {
-  theme: 'dark', highContrast: false, largeText: false, vibrate: true, speak: false,
+  theme: 'light', highContrast: false, largeText: false, vibrate: true, speak: false,
   showLatency: true, language: 'auto', pin: '',
 }
 
