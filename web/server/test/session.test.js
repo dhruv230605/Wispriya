@@ -151,3 +151,38 @@ test('mergeProfile drops resolved unclear', () => {
   const m = mergeProfile(prev, { identifiers: [{ kind: 'flight', value: 'AI 202' }] });
   assert.equal(m.unclear.length, 0);
 });
+
+test('second pass: a name the stream dropped is recovered from the batch transcript', async () => {
+  const sent = [];
+  const { s, of } = mk({ sarvamKey: 'k' }, {
+    createStt: () => ({ name: 'sarvam', pushPcm16k() {}, close() {} }),
+    batchTranscribe: async (b64) => { sent.push(Buffer.from(b64, 'base64').length); return { text: "Rahul, dinner's ready, come downstairs." }; },
+  });
+  s.start(P());
+  const frame = (ts, amp) => { const b = Buffer.alloc(8 + 3200); b.writeDoubleLE(ts, 0); for (let i = 0; i < 1600; i++) b.writeInt16LE(i % 2 ? amp : -amp, 8 + i * 2); return b; };
+  for (let i = 0; i < 20; i++) s.onAudio(frame(1000 + i * 100, i > 5 ? 3000 : 5));
+  s.handleTranscript('sv1', "Dinner's ready, come downstairs.", true, null, {});
+  assert.equal(of('alert').length, 0, 'streamed text names nobody');
+  await new Promise((r) => setImmediate(r));
+  assert.equal(sent.length, 1);
+  assert.ok(sent[0] > 44 + 2 * 16000, 'sends the line audio as a wav');
+  assert.equal(of('alert').length, 1);
+  assert.equal(of('alert')[0].alert.kind, 'direct');
+  assert.equal(of('transcript').at(-1).text, "Rahul, dinner's ready, come downstairs.");
+});
+
+test('second pass: skipped when the stream already matched or nothing to listen for', async () => {
+  let calls = 0;
+  const { s } = mk({ sarvamKey: 'k' }, {
+    createStt: () => ({ name: 'sarvam', pushPcm16k() {}, close() {} }),
+    batchTranscribe: async () => { calls++; return { text: '' }; },
+  });
+  s.start(P());
+  const b = Buffer.alloc(8 + 32000); b.writeDoubleLE(1, 0); s.onAudio(b);
+  s.handleTranscript('sv1', "Rahul, dinner's ready", true, null, {});
+  s.start(P({ name: null }));
+  s.onAudio(b);
+  s.handleTranscript('sv2', 'Please mind the gap', true, null, {});
+  await new Promise((r) => setImmediate(r));
+  assert.equal(calls, 0);
+});

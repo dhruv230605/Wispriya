@@ -7,9 +7,24 @@ import { llmLiveDecision, llmClarify, normalizeDecision, lockScreenFor } from '.
 import { matchingSources, fetchStatus } from './status.js';
 import { chatJson } from './llm.js';
 import { createStt as defaultCreateStt } from './stt/index.js';
+import { transcribeBatch } from './setup.js';
 
 export const DEDUPE_MS = 120_000;
 const SPEECH_RMS = 400; // int16 RMS above this counts as speech
+const RATE = 16000;
+const RING_SECONDS = 30; // recent audio kept in memory only, for the second pass
+const PREROLL = 0.6 * RATE; // audio before the previous line ended, so a quiet first word is included
+const MAX_SLICE = 15 * RATE;
+
+/** 16 kHz mono PCM16 -> WAV bytes */
+function wavBytes(int16) {
+  const pcm = Buffer.from(int16.buffer, int16.byteOffset, int16.byteLength);
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16);
+  h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(RATE, 24); h.writeUInt32LE(RATE * 2, 28);
+  h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]);
+}
 
 export class Deduper {
   constructor(ttl = DEDUPE_MS, now = () => Date.now()) { this.ttl = ttl; this.now = now; this.map = new Map(); }
@@ -56,6 +71,11 @@ export class LiveSession {
     this.statusTimer = null;
     this.statusSeen = new Set();
     this.listening = false;
+    // recent audio for the second pass (never stored, dropped after RING_SECONDS)
+    this.ring = [];
+    this.ringSamples = 0;
+    this.clock = 0; // total samples received
+    this.lastFinalAt = 0; // sample clock when the previous streamed line ended
   }
 
   send(obj) { try { this.sendRaw(obj); } catch { /* socket gone */ } }
@@ -106,6 +126,10 @@ export class LiveSession {
     let sum = 0;
     for (let i = 0; i < n; i++) sum += samples[i] * samples[i];
     if (n && Math.sqrt(sum / n) > SPEECH_RMS && Number.isFinite(ts)) this.lastSpeechEnd = ts + n / 16;
+    this.ring.push({ at: this.clock, pcm: samples });
+    this.clock += n;
+    this.ringSamples += n;
+    while (this.ringSamples > RING_SECONDS * RATE && this.ring.length > 1) this.ringSamples -= this.ring.shift().pcm.length;
     this.stt?.pushPcm16k(samples);
   }
 
@@ -135,11 +159,57 @@ export class LiveSession {
     if (!this.llm) {
       const d = interpret(this.profile, text, { final: seg.final, open: this.openForOffline() });
       if (d.relevant) this.applyDecision(seg, d, 'fast');
+      this.maybeSecondPass(seg, findMatches(this.profile, text), meta);
       return;
     }
     const matches = findMatches(this.profile, text);
     for (const m of matches) this.fastAlert(seg, m);
     this.maybeCallLlm(seg, matches);
+    this.maybeSecondPass(seg, matches, meta);
+  }
+
+  /** Audio from `from` (sample clock) to now, as one Int16Array. */
+  audioSince(from) {
+    const start = Math.max(from, this.clock - MAX_SLICE, this.ring[0]?.at ?? 0);
+    const parts = [];
+    for (const c of this.ring) {
+      const end = c.at + c.pcm.length;
+      if (end <= start) continue;
+      parts.push(c.pcm.subarray(Math.max(0, start - c.at)));
+    }
+    const out = new Int16Array(parts.reduce((t, x) => t + x.length, 0));
+    let o = 0;
+    for (const x of parts) { out.set(x, o); o += x.length; }
+    return out;
+  }
+
+  /**
+   * Streaming STT can drop a quiet first word ("Rahul, dinner's ready" -> "Dinner's ready"), and a
+   * lost name is exactly what matters. When a streamed line names nothing we listen for, re-transcribe
+   * that stretch of audio (plus a little before it) with the batch model; if it finds the name or a
+   * number, handle it as the same line. One extra call per line, only when something could be missed.
+   */
+  maybeSecondPass(seg, matches, meta) {
+    const from = this.lastFinalAt;
+    if (seg.final && !meta.injected && !meta.secondPass) this.lastFinalAt = this.clock;
+    if (!seg.final || meta.injected || meta.secondPass || matches.length) return;
+    if (this.stt?.name !== 'sarvam' || !this.cfg.sarvamKey) return;
+    const p = this.profile;
+    if (!p.name && !p.aliases.length && !p.identifiers.length) return;
+    const pcm = this.audioSince(from - PREROLL);
+    if (pcm.length < RATE / 2) return;
+    const streamed = seg.text;
+    const spokenAt = seg.spokenAt;
+    const t0 = Date.now();
+    (this.deps.batchTranscribe || ((b64) => transcribeBatch(this.cfg, b64, 'audio/wav')))(wavBytes(pcm).toString('base64'))
+      .then((r) => {
+        const text = String(r?.text ?? '').trim();
+        if (!this.listening || !text || seg.text !== streamed) return;
+        if (!findMatches(this.profile, text).length) return;
+        console.log(`[live] second pass recovered a match in ${Date.now() - t0}ms`);
+        this.handleTranscript(seg.id, text, true, spokenAt, { secondPass: true });
+      })
+      .catch((e) => console.warn('[live] second pass failed:', e.message.slice(0, 160)));
   }
 
   fastAlert(seg, m) {
